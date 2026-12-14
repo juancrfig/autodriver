@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Start a Root Session: omp in the given folder, with autodriver's Base Context, skills and compaction prompt.
+# Usage: root-session [folder] [extra omp arguments...]
+set -euo pipefail
+
+hub="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+folder="${1:-$PWD}"
+[ $# -gt 0 ] && shift
+folder="$(cd "$folder" && pwd)"
+state="${AUTODRIVER_STATE:-$HOME/.local/state/autodriver}"
+mkdir -p "$state"
+
+prompt="$state/root-prompt.md"
+overlay="$state/root-omp.yml"
+"$hub/bin/autodrive" root-prompt --output "$prompt"
+"$hub/bin/autodrive" omp-config root > "$overlay"
+
+cd "$folder"
+exec omp \
+  --config "$hub/.omp/config.yml" \
+  --config "$overlay" \
+  --extension "$hub/.omp/extensions/compaction.ts" \
+  --append-system-prompt "$prompt" \
+  "$@"
