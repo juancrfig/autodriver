@@ -45,7 +45,7 @@ def _root_prompt(args: argparse.Namespace) -> int:
 def _omp_config(args: argparse.Namespace) -> int:
     loaded = settings.load()
     config = (dispatch.omp_config(loaded) if args.kind == "dispatch"
-              else {"skills": {"customDirectories": [str(context.HUB / "skills")],
+              else {"skills": {"customDirectories": [str(context.HUB / "skills"), str(context.HUB / "root" / "skills")],
                                "manualSkills": list(loaded.manual_skills)}})
     print(json.dumps(config, indent=2))
     return 0

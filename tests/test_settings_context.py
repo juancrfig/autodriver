@@ -34,7 +34,7 @@ class ContextTest(IsolatedTest):
         (local / "a.md").write_text("Private rule.")
         message = context.coding_message("THE BRIEF", )
         self.assertTrue(message.startswith("THE BRIEF"))
-        self.assertLess(message.index("coding rules v1"), message.index("Private rule."))
+        self.assertLess(message.index("coding rules v2"), message.index("Private rule."))
 
     def test_root_prompt_has_the_hub_prompt(self):
         self.assertIn("root system prompt v1", context.root_prompt())

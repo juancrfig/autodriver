@@ -34,6 +34,8 @@ class GoalLoopTest(IsolatedTest):
         result = self.run_scenario("ask")
         self.assertEqual((result.outcome, result.exit_code), ("needs_human", 2))
         self.assertEqual(result.questions[0]["title"], "Which database?")
+        self.assertEqual(result.questions[0]["options"], ["sqlite", "postgres"])
+        self.assertNotIn("id", result.questions[0])
 
     def test_display_only_ui_requests_are_ignored(self):
         self.assertEqual(self.run_scenario("widget").outcome, "complete")

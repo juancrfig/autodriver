@@ -1,3 +1,4 @@
+import pathlib
 import json
 import os
 
@@ -52,3 +53,8 @@ class DispatchTest(IsolatedTest):
     def test_bad_task_id_is_rejected(self):
         with self.assertRaises(dispatch.DispatchError):
             dispatch.run("../x", self.git_repo(), GOOD_BRIEF, settings())
+
+    def test_coding_agents_do_not_get_the_dispatch_skill(self):
+        folders = dispatch.omp_config(settings())["skills"]["customDirectories"]
+        for folder in folders:
+            self.assertFalse((pathlib.Path(folder) / "omp-dispatch").exists(), folder)

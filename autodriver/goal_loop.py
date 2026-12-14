@@ -175,8 +175,7 @@ class GoalLoop:
             if isinstance(goal, dict) and goal.get("status") == "complete":
                 self._stop("complete")
         elif kind == "extension_ui_request" and frame.get("method") in BLOCKING_UI_METHODS:
-            self.result.questions.append({key: frame[key] for key in ("method", "title", "message", "questions",
-                                                                      "options") if key in frame})
+            self.result.questions.append({key: value for key, value in frame.items() if key not in ("type", "id")})
             self._ui_request_id = frame.get("id")
             self._stop("needs_human", "the agent asked for a human decision")
         elif kind == "session_settled":
