@@ -1,0 +1,19 @@
+{
+  "version": "settings v1",
+  "models": {
+    "default": ["anthropic/claude-haiku-5-5:medium", "github-copilot/gpt-6-luna:medium"],
+    "architect": ["anthropic/claude-opus-5-5:medium", "github-copilot/gpt-6.2-sol:medium"]
+  },
+  "sprint": {
+    "budget_tokens": 200000,
+    "clean_stop_share": 0.85,
+    "handoff_reserve_tokens": 40000
+  },
+  "omp_dispatch_config": {
+    "tools": {"artifactSpillThreshold": 8, "artifactHeadBytes": 3, "artifactTailBytes": 3},
+    "read": {"defaultLimit": 200},
+    "compaction": {"enabled": false},
+    "goal": {"continuationModes": ["interactive", "rpc"]}
+  },
+  "manual_skills": ["grilling", "to-spec", "to-tickets"]
+}

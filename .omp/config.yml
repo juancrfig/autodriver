@@ -1,0 +1,7 @@
+# omp config for the Root Session (bin/root-session). Coding agents get settings.json's omp_dispatch_config instead.
+modelRoles:
+  default: anthropic/claude-opus-5-5:high
+compaction:
+  enabled: true
+  keepRecentTokens: 40000
+  autoContinue: true

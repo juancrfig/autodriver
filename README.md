@@ -43,7 +43,8 @@ Per machine, without touching the repository:
 | `root/` | the Root Session's system prompt and compaction prompt |
 | `rules/coding.md` | rules every coding agent gets after its Brief |
 | `templates/` | the Brief and pull request templates |
-| `skills/` | skills loaded into omp: grilling, to-spec, to-tickets, tdd, omp-dispatch |
+| `skills/` | skills for every agent: grilling, to-spec, to-tickets, tdd |
+| `root/skills/` | skills only the Root Session gets: omp-dispatch |
 | `.omp/` | the Root Session's omp config and compaction extension |
 | `githooks/` | the private-data check |
 | `docs/concepts.md` | the software engineering ideas behind each module |
