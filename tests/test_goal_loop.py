@@ -8,7 +8,8 @@ from tests.helpers import FAKE_OMP, IsolatedTest
 class GoalLoopTest(IsolatedTest):
     def run_scenario(self, scenario):
         os.environ["FAKE_SCENARIO"] = scenario
-        return GoalLoop([sys.executable, FAKE_OMP, "--model", "m"], "do it", 200000, 160000).run()
+        return GoalLoop([sys.executable, FAKE_OMP, "--model", "m"], "do it", 200000, 160000,
+                        start_check_seconds=0).run()
 
     def test_complete(self):
         result = self.run_scenario("complete")
@@ -33,6 +34,14 @@ class GoalLoopTest(IsolatedTest):
         result = self.run_scenario("ask")
         self.assertEqual((result.outcome, result.exit_code), ("needs_human", 2))
         self.assertEqual(result.questions[0]["title"], "Which database?")
+
+    def test_display_only_ui_requests_are_ignored(self):
+        self.assertEqual(self.run_scenario("widget").outcome, "complete")
+
+    def test_a_goal_that_starts_no_turn_fails_fast(self):
+        result = self.run_scenario("no_turn")
+        self.assertEqual(result.outcome, "failed")
+        self.assertIn("sign-in or an API key", result.error)
 
     def test_settling_without_the_goal_fails(self):
         self.assertEqual(self.run_scenario("settles").outcome, "failed")

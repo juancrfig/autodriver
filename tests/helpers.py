@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 import unittest
 
+from autodriver import goal_loop
 from autodriver.settings import Settings, Sprint
 
 FAKE_OMP = str(pathlib.Path(__file__).with_name("fake_omp.py"))
@@ -42,6 +43,7 @@ class IsolatedTest(unittest.TestCase):
         self.saved = {key: os.environ.get(key) for key in
                       [*self.env, "FAKE_SCENARIO", "FAKE_RATE_LIMIT_MODEL", "FAKE_REJECT_RESUME"]}
         os.environ.update(self.env)
+        goal_loop.START_CHECK_SECONDS = 0
 
     def tearDown(self):
         for key, value in self.saved.items():

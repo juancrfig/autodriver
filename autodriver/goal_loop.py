@@ -17,6 +17,11 @@ from dataclasses import dataclass, field
 from . import budget
 
 STARTUP_TIMEOUT_SECONDS = 120
+START_CHECK_SECONDS = 2.0  # how long after creating the goal to ask omp whether a turn started
+# omp's ask-style UI requests block the agent until answered; others (setWidget, notify, ...) are display only.
+BLOCKING_UI_METHODS = {"ask", "form", "select", "input", "editor", "confirm"}
+NO_TURN_ERROR = ("omp started no turn for the goal; check that the model has a sign-in or an API key "
+                 "(run omp once by hand to see why)")
 OUTCOMES = {"complete": 0, "failed": 1, "needs_human": 2, "budget_exhausted": 4}
 HANDOFF_STEER = (
     "You are close to this Sprint's token budget. Commit what is green on the current branch, then reply with a "
@@ -46,10 +51,12 @@ class Result:
 
 class GoalLoop:
     def __init__(self, command: list[str], objective: str, token_budget: int, steer_at: int,
-                 env: dict | None = None, cwd: str | None = None):
+                 env: dict | None = None, cwd: str | None = None, start_check_seconds: float | None = None):
         self.objective = objective
         self.token_budget = token_budget
         self.steer_at = steer_at
+        self.start_check_seconds = START_CHECK_SECONDS if start_check_seconds is None else start_check_seconds
+        self._turn_seen = False
         self.process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                         env=env, cwd=cwd)
         self._buffer = b""
@@ -150,6 +157,8 @@ class GoalLoop:
             if kind == "prompt_result" and frame.get("status") == "error":
                 raise RpcError(_error_text(frame.get("error")))
             return
+        if kind in ("message_end", "turn_end"):
+            self._turn_seen = True
         if kind == "message_end":
             self._on_message(frame.get("message"))
         elif kind == "turn_end":
@@ -165,7 +174,7 @@ class GoalLoop:
             goal = (frame.get("state") or {}).get("goal") or frame.get("goal") or {}
             if isinstance(goal, dict) and goal.get("status") == "complete":
                 self._stop("complete")
-        elif kind == "extension_ui_request":
+        elif kind == "extension_ui_request" and frame.get("method") in BLOCKING_UI_METHODS:
             self.result.questions.append({key: frame[key] for key in ("method", "title", "message", "questions",
                                                                       "options") if key in frame})
             self._ui_request_id = frame.get("id")
@@ -215,6 +224,7 @@ class GoalLoop:
                 self._command({"type": "goal", "op": "drop"})  # a follow-up replaces the old goal
             self._started = True
             self._command({"type": "goal", "op": "create", "objective": self.objective})
+            self._check_turn_started()
             while not self.result.outcome or (self.result.outcome == "complete" and not self._settled):
                 self._event(self._read_frame())
             self._wind_down()
@@ -224,6 +234,14 @@ class GoalLoop:
             self._close()
         self.result.tokens += self._pending_output  # the last call's output, counted once
         return self.result
+
+    def _check_turn_started(self) -> None:
+        """omp reports a failed goal turn (no API key, for one) only in its log, so ask whether a turn is running."""
+        time.sleep(self.start_check_seconds)
+        state = self._command({"type": "get_state"})
+        if (not self.result.outcome and not self._turn_seen and state.get("isSettled") is True
+                and not state.get("isStreaming")):
+            self._stop("failed", NO_TURN_ERROR)
 
     def _wind_down(self) -> None:
         """Leave the session quiet: answer a pending question, stop a running goal, fetch the final text."""

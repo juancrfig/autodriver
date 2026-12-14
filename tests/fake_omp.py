@@ -59,6 +59,12 @@ def play():
         assistant("I need a decision", (1000, 0, 10))
         send({"type": "extension_ui_request", "id": "q1", "method": "ask", "title": "Which database?",
               "options": ["sqlite", "postgres"]})
+    elif scenario == "widget":
+        send({"type": "extension_ui_request", "id": "w1", "method": "setWidget", "widgetKey": "status"})
+        assistant("working", (800, 200, 50))
+        send({"type": "turn_end"})
+        send({"type": "goal_updated", "state": {"goal": {"status": "complete"}}})
+        send({"type": "session_settled"})
     elif scenario == "settles":
         assistant("gave up", (1000, 0, 10))
         send({"type": "turn_end"})
@@ -66,6 +72,7 @@ def play():
 
 
 send({"type": "ready"})
+send({"type": "extension_ui_request", "id": "w0", "method": "setWidget", "widgetKey": "status"})
 for line in sys.stdin:
     command = json.loads(line)
     kind = command.get("type")
@@ -89,4 +96,6 @@ for line in sys.stdin:
         play()
         continue
     data = {"text": "All done: the form validates."} if kind == "get_last_assistant_text" else {}
+    if kind == "get_state":
+        data = {"isSettled": scenario == "no_turn", "isStreaming": False}
     send({"type": "response", "id": command["id"], "success": True, "data": data})
